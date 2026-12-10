@@ -15,18 +15,151 @@
     return d.toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
   }
 
+  function txt(v, fallback) {
+    const t = (v || "").trim();
+    return t ? t : fallback;
+  }
+
   function setStatus(msg, kind) {
     const s = $("status");
     s.textContent = msg || "";
     s.className = "status" + (kind ? " " + kind : "");
   }
 
-  // ---------- Vista previa ----------
-  function txt(v, fallback) {
-    const t = (v || "").trim();
-    return t ? t : fallback;
+  // ---------- Monto en letras (español) ----------
+  const UNITS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve",
+    "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve"];
+  const TENS = ["", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+  const HUNDREDS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos",
+    "seiscientos", "setecientos", "ochocientos", "novecientos"];
+
+  function below100(n) {
+    if (n < 20) return UNITS[n];
+    if (n < 30) {
+      if (n === 20) return "veinte";
+      const special = { 22: "veintidós", 23: "veintitrés", 26: "veintiséis" };
+      return special[n] || "veinti" + UNITS[n - 20];
+    }
+    const t = Math.floor(n / 10), u = n % 10;
+    return TENS[t] + (u ? " y " + UNITS[u] : "");
   }
 
+  function below1000(n) {
+    if (n === 0) return "";
+    if (n === 100) return "cien";
+    const h = Math.floor(n / 100), r = n % 100;
+    return HUNDREDS[h] + (r ? (h ? " " : "") + below100(r) : "");
+  }
+
+  // "uno" se acorta a "ún" cuando va antes de mil o millones (veintiún mil)
+  function apocope(s) {
+    return s.replace(/uno$/, "ún");
+  }
+
+  function intToWords(n) {
+    if (n === 0) return "cero";
+    const parts = [];
+    const millones = Math.floor(n / 1000000);
+    const resto = n % 1000000;
+    const miles = Math.floor(resto / 1000);
+    const unidades = resto % 1000;
+
+    if (millones) {
+      if (millones === 1) parts.push("un millón");
+      else {
+        const m = millones >= 1000 ? intToWords(millones) : below1000(millones);
+        parts.push(apocope(m) + " millones");
+      }
+    }
+    if (miles) {
+      if (miles === 1) parts.push("mil");
+      else {
+        const m = miles >= 1000 ? intToWords(miles) : below1000(miles);
+        parts.push(apocope(m) + " mil");
+      }
+    }
+    if (unidades) parts.push(below1000(unidades));
+    return parts.join(" ");
+  }
+
+  function amountInWords(value) {
+    const cents = Math.round(value * 100);
+    const enteros = Math.floor(cents / 100);
+    const centavos = cents % 100;
+    let words = intToWords(enteros);
+    if (/veintiuno$/.test(words)) words = words.replace(/uno$/, "ún");
+    else words = words.replace(/uno$/, "un");
+    words = words.charAt(0).toUpperCase() + words.slice(1);
+    const moneda = /mill(ón|ones)$/.test(words) ? " de pesos" : (enteros === 1 ? " peso" : " pesos");
+    return words + moneda + " con " + String(centavos).padStart(2, "0") + "/100";
+  }
+
+  // ---------- Firma ----------
+  const sig = $("sig");
+  const sigCtx = sig.getContext("2d");
+  let sigDrawing = false;
+  let sigHasInk = false;
+
+  function resizeSig() {
+    const ratio = window.devicePixelRatio || 1;
+    const rect = sig.getBoundingClientRect();
+    sig.width = rect.width * ratio;
+    sig.height = rect.height * ratio;
+    sigCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    sigCtx.lineWidth = 2.2;
+    sigCtx.lineCap = "round";
+    sigCtx.lineJoin = "round";
+    sigCtx.strokeStyle = "#1e3a6e";
+  }
+
+  function sigPos(e) {
+    const r = sig.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function sigStart(e) {
+    sigDrawing = true;
+    const p = sigPos(e);
+    sigCtx.beginPath();
+    sigCtx.moveTo(p.x, p.y);
+    sig.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+
+  function sigMove(e) {
+    if (!sigDrawing) return;
+    const p = sigPos(e);
+    sigCtx.lineTo(p.x, p.y);
+    sigCtx.stroke();
+    sigHasInk = true;
+    e.preventDefault();
+  }
+
+  function sigEnd() {
+    if (!sigDrawing) return;
+    sigDrawing = false;
+    updateSignatureInReceipt();
+  }
+
+  function clearSig() {
+    const r = sig.getBoundingClientRect();
+    sigCtx.clearRect(0, 0, r.width, r.height);
+    sigHasInk = false;
+    updateSignatureInReceipt();
+  }
+
+  function updateSignatureInReceipt() {
+    const img = $("vFirma");
+    if (sigHasInk) {
+      img.src = sig.toDataURL("image/png");
+      img.style.display = "block";
+    } else {
+      img.removeAttribute("src");
+      img.style.display = "none";
+    }
+  }
+
+  // ---------- Vista previa ----------
   function updateReceipt() {
     $("vNegocio").textContent = txt($("negocio").value, "Mi Negocio");
     $("vNumero").textContent = txt($("numero").value, "000001");
@@ -35,6 +168,16 @@
     $("vConcepto").textContent = txt($("concepto").value, " ");
     $("vMonto").textContent = "RD$ " + money($("monto").value);
     $("vFecha").textContent = formatDate($("fecha").value);
+  }
+
+  let letrasEditadas = false;
+
+  function onMontoChange() {
+    const value = parseFloat($("monto").value);
+    if (!letrasEditadas) {
+      $("letras").value = value > 0 ? amountInWords(value) : "";
+    }
+    updateReceipt();
   }
 
   // ---------- Imagen ----------
@@ -68,9 +211,9 @@
   function buildMessage() {
     return (
       "*" + txt($("negocio").value, "Recibo") + "*\n" +
-      "Recibo No. " + txt($("numero").value, "000001") + "\n" +
+      "Recibo de Pago No. " + txt($("numero").value, "000001") + "\n" +
       "Recibí de: " + txt($("cliente").value, "") + "\n" +
-      "La cantidad de: " + txt($("letras").value, "RD$ " + money($("monto").value)) + "\n" +
+      "La cantidad de: " + txt($("letras").value, "") + "\n" +
       "Por concepto de: " + txt($("concepto").value, "") + "\n" +
       "Monto: RD$ " + money($("monto").value) + "\n" +
       "Fecha: " + formatDate($("fecha").value)
@@ -160,10 +303,24 @@
     const today = new Date();
     $("fecha").value = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-    ["negocio", "numero", "cliente", "monto", "fecha", "letras", "concepto"].forEach((id) =>
+    ["negocio", "numero", "cliente", "fecha", "concepto"].forEach((id) =>
       $(id).addEventListener("input", updateReceipt)
     );
     $("fecha").addEventListener("change", updateReceipt);
+
+    $("monto").addEventListener("input", onMontoChange);
+    $("letras").addEventListener("input", () => {
+      letrasEditadas = $("letras").value.trim() !== "";
+      updateReceipt();
+    });
+
+    sig.addEventListener("pointerdown", sigStart);
+    sig.addEventListener("pointermove", sigMove);
+    sig.addEventListener("pointerup", sigEnd);
+    sig.addEventListener("pointercancel", sigEnd);
+    $("btnSigClear").addEventListener("click", clearSig);
+    window.addEventListener("resize", resizeSig);
+    resizeSig();
 
     $("btnWa").addEventListener("click", sendWhatsApp);
     $("btnDl").addEventListener("click", downloadImage);

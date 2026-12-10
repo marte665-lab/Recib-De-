@@ -27,11 +27,13 @@
 
     /* Formulario */
     .form { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 4px 18px rgba(0,0,0,.06); display: grid; gap: 12px; }
-    .form h2 { font-size: 1rem; color: var(--navy); }
     label { display: block; font-size: .78rem; font-weight: 600; color: #374151; margin-bottom: 4px; }
     input { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: .95rem; outline: none; background: #fff; }
     input:focus { border-color: var(--navy); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sig-head { display: flex; justify-content: space-between; align-items: center; }
+    .btn-link { background: none; border: none; color: var(--navy); font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .sig { width: 100%; height: 120px; border: 1px dashed #9ca3af; border-radius: 10px; touch-action: none; background: #fff; display: block; }
 
     /* Recibo */
     .receipt {
@@ -51,9 +53,9 @@
     }
     .rc-inner { position: relative; padding: 18px 16px 14px; }
     .rc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .rc-biz { font-family: 'Dancing Script', cursive; font-size: 1.35rem; font-weight: 700; color: var(--navy); line-height: 1.1; word-break: break-word; }
-    .rc-no { font-size: .8rem; color: var(--navy); font-weight: 700; white-space: nowrap; }
-    .rc-title { font-family: 'Dancing Script', cursive; font-size: 2.3rem; font-weight: 700; color: var(--navy); text-align: center; margin: 6px 0 10px; line-height: 1.1; }
+    .rc-biz { font-family: 'Dancing Script', cursive; font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1.05; word-break: break-word; }
+    .rc-no { font-size: .8rem; color: var(--navy); font-weight: 700; white-space: nowrap; margin-top: 6px; }
+    .rc-sub { font-size: .8rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-align: center; margin: 4px 0 12px; border-bottom: 1px solid #d5ddec; padding-bottom: 10px; }
     .rc-line { display: flex; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid #d5ddec; font-size: .88rem; }
     .rc-line span { color: var(--muted); white-space: nowrap; font-size: .8rem; }
     .rc-line b { font-weight: 600; color: var(--text); word-break: break-word; flex: 1; font-family: Georgia, 'Times New Roman', serif; font-size: .95rem; }
@@ -69,8 +71,10 @@
       white-space: nowrap;
     }
     .rc-date { font-size: .8rem; color: var(--muted); text-align: right; }
-    .rc-sign { margin-top: 26px; text-align: center; font-size: .78rem; color: var(--muted); }
-    .rc-sign::before { content: ""; display: block; width: 60%; margin: 0 auto 4px; border-top: 1px solid var(--navy); }
+    .rc-sign { margin-top: 14px; text-align: center; }
+    .rc-firma { display: block; height: 60px; width: auto; max-width: 70%; margin: 0 auto; object-fit: contain; }
+    .rc-firma-linea { width: 60%; margin: 0 auto 4px; border-top: 1px solid var(--navy); }
+    .rc-sign small { font-size: .78rem; color: var(--muted); }
 
     /* Botones */
     .actions { display: grid; gap: 10px; }
@@ -117,8 +121,8 @@
         </div>
       </div>
       <div>
-        <label for="letras">La cantidad de (en letras)</label>
-        <input id="letras" placeholder="Ej. Mil quinientos pesos con 00/100" />
+        <label for="letras">La cantidad de (se llena sola)</label>
+        <input id="letras" placeholder="Se escribe al poner el monto" />
       </div>
       <div>
         <label for="concepto">Por concepto de</label>
@@ -128,6 +132,13 @@
         <label for="telefono">WhatsApp del cliente</label>
         <input id="telefono" type="tel" placeholder="Ej. 18091234567" />
       </div>
+      <div>
+        <div class="sig-head">
+          <label>Firma</label>
+          <button type="button" class="btn-link" id="btnSigClear">Borrar firma</button>
+        </div>
+        <canvas id="sig" class="sig"></canvas>
+      </div>
     </div>
 
     <!-- RECIBO -->
@@ -135,9 +146,9 @@
       <div class="rc-inner">
         <div class="rc-top">
           <div class="rc-biz" id="vNegocio">Mi Negocio</div>
-          <div class="rc-no">Recibo No. <span id="vNumero">000001</span></div>
+          <div class="rc-no">No. <span id="vNumero">000001</span></div>
         </div>
-        <div class="rc-title">Recibo de Pago</div>
+        <div class="rc-sub">Recibo de Pago</div>
         <div class="rc-line"><span>Recibí de</span><b id="vCliente">&nbsp;</b></div>
         <div class="rc-line"><span>la cantidad de</span><b id="vLetras">&nbsp;</b></div>
         <div class="rc-line"><span>por concepto de</span><b id="vConcepto">&nbsp;</b></div>
@@ -145,7 +156,11 @@
           <div class="rc-amount" id="vMonto">RD$ 0.00</div>
           <div class="rc-date" id="vFecha"></div>
         </div>
-        <div class="rc-sign">Firma</div>
+        <div class="rc-sign">
+          <img id="vFirma" class="rc-firma" alt="" style="display:none" />
+          <div class="rc-firma-linea"></div>
+          <small>Firma</small>
+        </div>
       </div>
     </div>
 
