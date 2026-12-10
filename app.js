@@ -3,22 +3,16 @@
 
   const $ = (id) => document.getElementById(id);
   const cfg = window.APP_CONFIG || {};
-  let itemCounter = 0;
 
   // ---------- Utilidades ----------
-  function esc(text) {
-    const d = document.createElement("div");
-    d.textContent = text == null ? "" : String(text);
-    return d.innerHTML;
-  }
-
-  function num(v) {
-    const n = parseFloat(String(v).replace(",", "."));
-    return isNaN(n) ? 0 : n;
-  }
-
   function money(v) {
-    return v.toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return Number(v || 0).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
   }
 
   function setStatus(msg, kind) {
@@ -27,92 +21,31 @@
     s.className = "status" + (kind ? " " + kind : "");
   }
 
-  // ---------- Artículos ----------
-  function addItem(desc, qty, price) {
-    const id = ++itemCounter;
-    const row = document.createElement("div");
-    row.className = "item-row";
-    row.dataset.id = id;
-    row.innerHTML =
-      '<input type="text" placeholder="Descripción" class="i-desc" value="' + esc(desc || "") + '" />' +
-      '<input type="number" min="0" step="1" placeholder="Cant." class="i-qty" value="' + (qty ?? 1) + '" />' +
-      '<input type="number" min="0" step="0.01" placeholder="Precio" class="i-price" value="' + (price ?? "") + '" />' +
-      '<button type="button" class="btn-remove" title="Eliminar">✕</button>';
-    row.querySelectorAll("input").forEach((el) => el.addEventListener("input", updateReceipt));
-    row.querySelector(".btn-remove").addEventListener("click", () => {
-      row.remove();
-      updateReceipt();
-    });
-    $("itemsContainer").appendChild(row);
-    updateReceipt();
-  }
-
-  function readItems() {
-    return Array.from($("itemsContainer").querySelectorAll(".item-row")).map((row) => {
-      const qty = num(row.querySelector(".i-qty").value);
-      const price = num(row.querySelector(".i-price").value);
-      return {
-        desc: row.querySelector(".i-desc").value.trim(),
-        qty: qty,
-        price: price,
-        total: qty * price
-      };
-    });
-  }
-
   // ---------- Vista previa ----------
-  function updateColors() {
-    const root = document.documentElement.style;
-    root.setProperty("--receipt-accent", $("accentColor").value);
-    root.setProperty("--receipt-bg", $("bgPreset").value);
+  function txt(v, fallback) {
+    const t = (v || "").trim();
+    return t ? t : fallback;
   }
 
   function updateReceipt() {
-    const items = readItems().filter((it) => it.desc || it.total);
-    const currency = $("currency").value;
-    const total = items.reduce((acc, it) => acc + it.total, 0);
-
-    $("viewBusiness").textContent = $("businessName").value || "MI NEGOCIO";
-    $("viewSub").textContent = $("businessSub").value;
-    $("viewNumber").textContent = $("receiptNumber").value;
-    $("viewClient").textContent = $("clientName").value.trim() || "Consumidor Final";
-    $("viewFooter").textContent = $("footerNote").value;
-    $("viewDate").textContent = new Date().toLocaleDateString("es-DO", {
-      day: "2-digit", month: "2-digit", year: "numeric"
-    });
-
-    $("viewItems").innerHTML = items.length
-      ? items.map((it) =>
-          "<tr><td>" + esc(it.desc || "—") + "</td>" +
-          '<td class="text-right">' + it.qty + "</td>" +
-          '<td class="text-right">' + currency + " " + money(it.total) + "</td></tr>"
-        ).join("")
-      : '<tr><td colspan="3" class="muted">Agrega artículos para ver el detalle.</td></tr>';
-
-    $("viewTotal").textContent = currency + " " + money(total);
+    $("vNegocio").textContent = txt($("negocio").value, "Mi Negocio");
+    $("vNumero").textContent = txt($("numero").value, "000001");
+    $("vCliente").textContent = txt($("cliente").value, " ");
+    $("vLetras").textContent = txt($("letras").value, " ");
+    $("vConcepto").textContent = txt($("concepto").value, " ");
+    $("vMonto").textContent = "RD$ " + money($("monto").value);
+    $("vFecha").textContent = formatDate($("fecha").value);
   }
 
-  // ---------- Compartir / descargar ----------
-  function buildMessage() {
-    const currency = $("currency").value;
-    const total = readItems().reduce((acc, it) => acc + it.total, 0);
-    return (
-      "*" + ($("businessName").value || "Recibo") + "*\n" +
-      "Recibo #" + $("receiptNumber").value + "\n" +
-      "Cliente: " + ($("clientName").value.trim() || "Consumidor Final") + "\n" +
-      "Total pagado: " + currency + " " + money(total) + "\n\n" +
-      $("footerNote").value
-    );
-  }
-
+  // ---------- Imagen ----------
   async function captureReceipt() {
     if (typeof html2canvas !== "function") throw new Error("No se cargó html2canvas. Revisa tu conexión.");
-    const canvas = await html2canvas($("receipt-capture"), { scale: 2, backgroundColor: null });
+    const canvas = await html2canvas($("receipt"), { scale: 2, backgroundColor: null });
     return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   }
 
   function fileName() {
-    return "recibo-" + ($("receiptNumber").value || "sin-numero") + ".png";
+    return "recibo-" + txt($("numero").value, "000001") + ".png";
   }
 
   function downloadBlob(blob) {
@@ -126,11 +59,30 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function requireBasics() {
+    if (!$("cliente").value.trim()) { setStatus("Escribe el nombre de quien paga.", "err"); return false; }
+    if (!(parseFloat($("monto").value) > 0)) { setStatus("Escribe el monto.", "err"); return false; }
+    return true;
+  }
+
+  function buildMessage() {
+    return (
+      "*" + txt($("negocio").value, "Recibo") + "*\n" +
+      "Recibo No. " + txt($("numero").value, "000001") + "\n" +
+      "Recibí de: " + txt($("cliente").value, "") + "\n" +
+      "La cantidad de: " + txt($("letras").value, "RD$ " + money($("monto").value)) + "\n" +
+      "Por concepto de: " + txt($("concepto").value, "") + "\n" +
+      "Monto: RD$ " + money($("monto").value) + "\n" +
+      "Fecha: " + formatDate($("fecha").value)
+    );
+  }
+
+  // ---------- Acciones ----------
   async function downloadImage() {
+    if (!requireBasics()) return;
     try {
       setStatus("Generando imagen...");
-      const blob = await captureReceipt();
-      downloadBlob(blob);
+      downloadBlob(await captureReceipt());
       setStatus("Imagen descargada.", "ok");
     } catch (e) {
       setStatus(e.message, "err");
@@ -138,28 +90,27 @@
   }
 
   async function sendWhatsApp() {
-    const phone = $("clientPhone").value.replace(/\D/g, "");
+    if (!requireBasics()) return;
+    const phone = $("telefono").value.replace(/\D/g, "");
     const text = buildMessage();
 
-    // En móviles con soporte de compartir archivos, se adjunta la imagen directamente.
+    // En celulares con soporte, se comparte la imagen directamente.
     try {
       const blob = await captureReceipt();
       const file = new File([blob], fileName(), { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], text: text, title: "Recibo" });
+        await navigator.share({ files: [file], text: text, title: "Recibo de Pago" });
         setStatus("Recibo compartido.", "ok");
         return;
       }
     } catch (e) {
-      // Si el usuario cancela o no hay soporte, seguimos con el enlace de WhatsApp.
+      // Si se cancela o no hay soporte, seguimos con el enlace de WhatsApp.
     }
 
-    // Alternativa: abrir WhatsApp con el texto y descargar la imagen para adjuntarla.
-    const url = "https://wa.me/" + (phone || "") + "?text=" + encodeURIComponent(text);
-    window.open(url, "_blank");
+    // Alternativa: abre WhatsApp con el texto y descarga la imagen para adjuntarla.
+    window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(text), "_blank");
     try {
-      const blob = await captureReceipt();
-      downloadBlob(blob);
+      downloadBlob(await captureReceipt());
       setStatus("WhatsApp abierto. Adjunta la imagen descargada en el chat.", "ok");
     } catch (e) {
       setStatus("WhatsApp abierto, pero no se pudo generar la imagen.", "err");
@@ -167,42 +118,34 @@
   }
 
   // ---------- Supabase ----------
-  let supabaseClient = null;
+  let client = null;
 
   function getSupabase() {
-    if (supabaseClient) return supabaseClient;
+    if (client) return client;
     const configured =
       cfg.SUPABASE_URL && cfg.SUPABASE_URL.indexOf("TU-PROYECTO") === -1 &&
       cfg.SUPABASE_ANON_KEY && cfg.SUPABASE_ANON_KEY.indexOf("TU_CLAVE") === -1;
     if (!configured) throw new Error("Falta configurar Supabase en config.js.");
     if (!window.supabase) throw new Error("No se cargó la librería de Supabase.");
-    supabaseClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-    return supabaseClient;
+    client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    return client;
   }
 
   async function saveReceipt() {
-    const items = readItems().filter((it) => it.desc || it.total);
-    if (!items.length) {
-      setStatus("Agrega al menos un artículo antes de guardar.", "err");
-      return;
-    }
-    const btn = $("saveBtn");
+    if (!requireBasics()) return;
+    const btn = $("btnSave");
     btn.disabled = true;
     try {
-      const sb = getSupabase();
-      const total = items.reduce((acc, it) => acc + it.total, 0);
-      const row = {
-        numero: $("receiptNumber").value.trim(),
-        negocio: $("businessName").value.trim(),
-        subtitulo: $("businessSub").value.trim(),
-        cliente: $("clientName").value.trim() || "Consumidor Final",
-        telefono: $("clientPhone").value.replace(/\D/g, ""),
-        moneda: $("currency").value,
-        articulos: items,
-        total: Number(total.toFixed(2)),
-        nota: $("footerNote").value.trim()
-      };
-      const { error } = await sb.from(cfg.TABLE || "recibos").insert(row);
+      const { error } = await getSupabase().from(cfg.TABLE || "recibos").insert({
+        numero: txt($("numero").value, "000001"),
+        negocio: txt($("negocio").value, ""),
+        cliente: txt($("cliente").value, ""),
+        telefono: $("telefono").value.replace(/\D/g, ""),
+        moneda: "RD$",
+        total: Number(parseFloat($("monto").value).toFixed(2)),
+        articulos: [{ concepto: txt($("concepto").value, ""), cantidad_letras: txt($("letras").value, "") }],
+        nota: $("fecha").value
+      });
       if (error) throw error;
       setStatus("Recibo guardado en la nube.", "ok");
     } catch (e) {
@@ -212,30 +155,24 @@
     }
   }
 
-  function showConfigNote() {
-    const ok = cfg.SUPABASE_URL && cfg.SUPABASE_URL.indexOf("TU-PROYECTO") === -1;
-    $("configNote").textContent = ok
-      ? "Conectado a Supabase."
-      : "Supabase no configurado: edita config.js para guardar recibos en la nube.";
-  }
-
-  // ---------- Inicialización ----------
+  // ---------- Inicio ----------
   function init() {
-    $("addItemBtn").addEventListener("click", () => addItem("", 1, ""));
-    ["businessName", "businessSub", "clientName", "receiptNumber", "footerNote", "currency"].forEach((id) =>
+    const today = new Date();
+    $("fecha").value = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+    ["negocio", "numero", "cliente", "monto", "fecha", "letras", "concepto"].forEach((id) =>
       $(id).addEventListener("input", updateReceipt)
     );
-    $("currency").addEventListener("change", updateReceipt);
-    $("accentColor").addEventListener("input", updateColors);
-    $("bgPreset").addEventListener("change", updateColors);
-    $("whatsappBtn").addEventListener("click", sendWhatsApp);
-    $("downloadBtn").addEventListener("click", downloadImage);
-    $("saveBtn").addEventListener("click", saveReceipt);
+    $("fecha").addEventListener("change", updateReceipt);
 
-    addItem("Servicio de entrenamiento personal", 1, 1500);
-    updateColors();
+    $("btnWa").addEventListener("click", sendWhatsApp);
+    $("btnDl").addEventListener("click", downloadImage);
+    $("btnSave").addEventListener("click", saveReceipt);
+
+    const ok = cfg.SUPABASE_URL && cfg.SUPABASE_URL.indexOf("TU-PROYECTO") === -1;
+    $("note").textContent = ok ? "Conectado a Supabase." : "Supabase no configurado: revisa config.js.";
+
     updateReceipt();
-    showConfigNote();
   }
 
   document.addEventListener("DOMContentLoaded", init);

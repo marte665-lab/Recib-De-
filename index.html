@@ -3,179 +3,161 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Generador de Bauches y Recibos Digitales</title>
-  <!-- html2canvas: convierte el recibo en imagen PNG descargable -->
+  <meta name="theme-color" content="#1e3a6e" />
+  <title>Recibo de Pago</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Montserrat:wght@500;700&display=swap" rel="stylesheet" />
+  <!-- html2canvas: convierte el recibo en imagen PNG -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <!-- Supabase: guarda los recibos en la base de datos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --primary: #16a34a;
-      --bg-page: #f1f5f9;
-      --card-bg: #ffffff;
-      --receipt-bg: #ffffff;
-      --receipt-accent: #0f172a;
-      --text-main: #1e293b;
-      --text-muted: #64748b;
+      --navy: #1e3a6e;
+      --navy-soft: #e8eef8;
+      --paper: #fdfdf9;
+      --text: #1f2937;
+      --muted: #6b7280;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    body { background-color: var(--bg-page); color: var(--text-main); padding: 16px; line-height: 1.5; }
-    .container { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
-    .panel { background: var(--card-bg); padding: 20px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); }
-    h2 { font-size: 1.2rem; margin-bottom: 16px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
-    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; transition: border-color 0.2s; background: #fff; }
-    input:focus, select:focus { border-color: var(--primary); }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
-    input[type="color"] { padding: 2px; height: 40px; cursor: pointer; }
-    .item-row { display: grid; grid-template-columns: 2fr 0.7fr 1.1fr auto; gap: 6px; margin-bottom: 8px; align-items: center; }
-    .btn-remove { background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 10px 12px; cursor: pointer; font-weight: bold; }
-    .btn-add { background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-bottom: 14px; width: 100%; }
-    .receipt-wrapper { display: flex; flex-direction: column; align-items: center; }
-    #receipt-capture { width: 100%; max-width: 380px; background-color: var(--receipt-bg); border-radius: 14px; padding: 24px 20px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); border-top: 8px solid var(--receipt-accent); color: #1e293b; position: relative; }
-    .receipt-header { text-align: center; margin-bottom: 16px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 12px; }
-    .receipt-business { font-size: 1.4rem; font-weight: 800; color: var(--receipt-accent); text-transform: uppercase; letter-spacing: 0.5px; word-break: break-word; }
-    .receipt-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
-    .receipt-meta { font-size: 0.82rem; margin-bottom: 14px; display: flex; justify-content: space-between; color: #475569; }
-    .receipt-client { background: rgba(0, 0, 0, 0.03); padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 14px; }
-    .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 0.88rem; }
-    .receipt-table th { text-align: left; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; color: #475569; font-size: 0.78rem; }
-    .receipt-table td { padding: 8px 0; border-bottom: 1px dashed #e2e8f0; vertical-align: top; }
-    .text-right { text-align: right; }
-    .receipt-total-box { border-top: 2px solid var(--receipt-accent); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 1.15rem; font-weight: 800; color: var(--receipt-accent); }
-    .receipt-footer { text-align: center; margin-top: 18px; font-size: 0.78rem; color: var(--text-muted); border-top: 1px dashed #cbd5e1; padding-top: 10px; }
-    .actions { width: 100%; max-width: 380px; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .btn-whatsapp { background-color: #25D366; color: #ffffff; border: none; padding: 14px; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3); }
-    .btn-whatsapp:hover { background-color: #1ebe5d; }
-    .btn-download { background-color: #0f172a; color: #ffffff; border: none; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
-    .btn-download:hover { background-color: #1e293b; }
-    .btn-save { background-color: #2563eb; color: #ffffff; border: none; padding: 12px; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
-    .btn-save:hover { background-color: #1d4ed8; }
-    .btn-save:disabled { background-color: #94a3b8; cursor: not-allowed; }
-    .status { font-size: 0.85rem; text-align: center; min-height: 1.2em; }
-    .status.ok { color: #16a34a; }
-    .status.err { color: #dc2626; }
-    .muted { color: var(--text-muted); font-size: 0.8rem; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: #eef2f7; color: var(--text); padding: 20px 16px 40px; min-height: 100vh; }
+
+    .wrap { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+    /* Formulario */
+    .form { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 4px 18px rgba(0,0,0,.06); display: grid; gap: 12px; }
+    .form h2 { font-size: 1rem; color: var(--navy); }
+    label { display: block; font-size: .78rem; font-weight: 600; color: #374151; margin-bottom: 4px; }
+    input { width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: .95rem; outline: none; background: #fff; }
+    input:focus { border-color: var(--navy); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Recibo */
+    .receipt {
+      background: var(--paper);
+      border: 2px solid var(--navy);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 24px rgba(30,58,110,.12);
+      position: relative;
+    }
+    .receipt::before {
+      content: "";
+      position: absolute; inset: 6px;
+      border: 1px solid #b8c6e0;
+      border-radius: 10px;
+      pointer-events: none;
+    }
+    .rc-inner { position: relative; padding: 18px 16px 14px; }
+    .rc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .rc-biz { font-family: 'Dancing Script', cursive; font-size: 1.35rem; font-weight: 700; color: var(--navy); line-height: 1.1; word-break: break-word; }
+    .rc-no { font-size: .8rem; color: var(--navy); font-weight: 700; white-space: nowrap; }
+    .rc-title { font-family: 'Dancing Script', cursive; font-size: 2.3rem; font-weight: 700; color: var(--navy); text-align: center; margin: 6px 0 10px; line-height: 1.1; }
+    .rc-line { display: flex; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid #d5ddec; font-size: .88rem; }
+    .rc-line span { color: var(--muted); white-space: nowrap; font-size: .8rem; }
+    .rc-line b { font-weight: 600; color: var(--text); word-break: break-word; flex: 1; font-family: Georgia, 'Times New Roman', serif; font-size: .95rem; }
+    .rc-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 10px; }
+    .rc-amount {
+      background: var(--navy-soft);
+      border: 1px solid var(--navy);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 1.2rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .rc-date { font-size: .8rem; color: var(--muted); text-align: right; }
+    .rc-sign { margin-top: 26px; text-align: center; font-size: .78rem; color: var(--muted); }
+    .rc-sign::before { content: ""; display: block; width: 60%; margin: 0 auto 4px; border-top: 1px solid var(--navy); }
+
+    /* Botones */
+    .actions { display: grid; gap: 10px; }
+    .btn { border: none; border-radius: 12px; padding: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; color: #fff; }
+    .btn-wa { background: #25D366; box-shadow: 0 4px 12px rgba(37,211,102,.3); }
+    .btn-wa:hover { background: #1ebe5d; }
+    .btn-dl { background: var(--navy); }
+    .btn-dl:hover { background: #163059; }
+    .btn-save { background: transparent; color: var(--navy); border: 1px solid var(--navy); font-size: .9rem; padding: 11px; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .status { font-size: .85rem; text-align: center; min-height: 1.2em; }
+    .status.ok { color: #15803d; }
+    .status.err { color: #b91c1c; }
+    .note { font-size: .75rem; color: var(--muted); text-align: center; }
   </style>
 </head>
 <body>
+  <div class="wrap">
 
-  <div class="container">
-    <!-- PANEL DE EDICIÓN -->
-    <div class="panel">
-      <h2>Configurar Bauche / Recibo</h2>
-
-      <div class="form-group">
-        <label for="businessName">Nombre del Negocio</label>
-        <input type="text" id="businessName" value="MI NEGOCIO RD" />
-      </div>
-
-      <div class="form-group">
-        <label for="businessSub">Subtítulo / Dirección / RNC (Opcional)</label>
-        <input type="text" id="businessSub" value="Villa González, Santiago • Tel: 809-555-0100" />
-      </div>
-
-      <div class="row form-group">
+    <!-- FORMULARIO -->
+    <div class="form">
+      <div class="row">
         <div>
-          <label for="accentColor">Color Principal</label>
-          <input type="color" id="accentColor" value="#0f172a" />
+          <label for="negocio">Nombre del negocio</label>
+          <input id="negocio" value="Mi Negocio" />
         </div>
         <div>
-          <label for="bgPreset">Fondo del Bauche</label>
-          <select id="bgPreset">
-            <option value="#ffffff">Blanco Clásico</option>
-            <option value="#fefce8">Crema Papel Térmico</option>
-            <option value="#f0fdf4">Verde Suave</option>
-            <option value="#eff6ff">Azul Claro</option>
-            <option value="#f8fafc">Gris Moderno</option>
-          </select>
+          <label for="numero">Recibo No.</label>
+          <input id="numero" value="000001" />
         </div>
       </div>
-
-      <div class="row form-group">
+      <div>
+        <label for="cliente">Recibí de</label>
+        <input id="cliente" placeholder="Nombre de quien paga" />
+      </div>
+      <div class="row">
         <div>
-          <label for="clientName">Nombre del Cliente</label>
-          <input type="text" id="clientName" placeholder="Ej. Juan Pérez" />
+          <label for="monto">Monto (RD$)</label>
+          <input id="monto" type="number" min="0" step="0.01" placeholder="0.00" />
         </div>
         <div>
-          <label for="receiptNumber">N° de Recibo</label>
-          <input type="text" id="receiptNumber" value="00105" />
+          <label for="fecha">Fecha</label>
+          <input id="fecha" type="date" />
         </div>
       </div>
-
-      <div class="form-group">
-        <label for="clientPhone">WhatsApp del Cliente (con código de país, ej. 18091234567)</label>
-        <input type="tel" id="clientPhone" value="1809" placeholder="18091234567" />
+      <div>
+        <label for="letras">La cantidad de (en letras)</label>
+        <input id="letras" placeholder="Ej. Mil quinientos pesos con 00/100" />
       </div>
-
-      <label>Artículos o Servicios</label>
-      <div id="itemsContainer"></div>
-      <button type="button" class="btn-add" id="addItemBtn">+ Agregar Artículo</button>
-
-      <div class="row form-group">
-        <div>
-          <label for="currency">Moneda</label>
-          <select id="currency">
-            <option value="RD$">RD$ (Pesos)</option>
-            <option value="US$">US$ (Dólares)</option>
-            <option value="$">$ (General)</option>
-          </select>
-        </div>
-        <div>
-          <label for="footerNote">Nota al pie</label>
-          <input type="text" id="footerNote" value="¡Gracias por preferirnos!" />
-        </div>
+      <div>
+        <label for="concepto">Por concepto de</label>
+        <input id="concepto" placeholder="Ej. Entrenamiento personal, diciembre" />
+      </div>
+      <div>
+        <label for="telefono">WhatsApp del cliente</label>
+        <input id="telefono" type="tel" placeholder="Ej. 18091234567" />
       </div>
     </div>
 
-    <!-- VISTA PREVIA DEL BAUCHE -->
-    <div class="receipt-wrapper">
-      <div id="receipt-capture">
-        <div class="receipt-header">
-          <div class="receipt-business" id="viewBusiness">MI NEGOCIO RD</div>
-          <div class="receipt-subtitle" id="viewSub">Villa González, Santiago • Tel: 809-555-0100</div>
+    <!-- RECIBO -->
+    <div class="receipt" id="receipt">
+      <div class="rc-inner">
+        <div class="rc-top">
+          <div class="rc-biz" id="vNegocio">Mi Negocio</div>
+          <div class="rc-no">Recibo No. <span id="vNumero">000001</span></div>
         </div>
-
-        <div class="receipt-meta">
-          <span><strong>Recibo:</strong> #<span id="viewNumber">00105</span></span>
-          <span id="viewDate"></span>
+        <div class="rc-title">Recibo de Pago</div>
+        <div class="rc-line"><span>Recibí de</span><b id="vCliente">&nbsp;</b></div>
+        <div class="rc-line"><span>la cantidad de</span><b id="vLetras">&nbsp;</b></div>
+        <div class="rc-line"><span>por concepto de</span><b id="vConcepto">&nbsp;</b></div>
+        <div class="rc-foot">
+          <div class="rc-amount" id="vMonto">RD$ 0.00</div>
+          <div class="rc-date" id="vFecha"></div>
         </div>
-
-        <div class="receipt-client">
-          <strong>Cliente:</strong> <span id="viewClient">Consumidor Final</span>
-        </div>
-
-        <table class="receipt-table">
-          <thead>
-            <tr>
-              <th>Descripción</th>
-              <th class="text-right">Cant.</th>
-              <th class="text-right">Total</th>
-            </tr>
-          </thead>
-          <tbody id="viewItems"></tbody>
-        </table>
-
-        <div class="receipt-total-box">
-          <span>TOTAL PAGADO</span>
-          <span id="viewTotal">RD$ 0.00</span>
-        </div>
-
-        <div class="receipt-footer" id="viewFooter">¡Gracias por preferirnos!</div>
-      </div>
-
-      <div class="actions">
-        <button type="button" class="btn-whatsapp" id="whatsappBtn">Enviar Bauche por WhatsApp</button>
-        <button type="button" class="btn-download" id="downloadBtn">Descargar Bauche en Imagen (PNG)</button>
-        <button type="button" class="btn-save" id="saveBtn">Guardar recibo en la nube</button>
-        <div class="status" id="status"></div>
-        <div class="muted" id="configNote"></div>
+        <div class="rc-sign">Firma</div>
       </div>
     </div>
+
+    <!-- ACCIONES -->
+    <div class="actions">
+      <button class="btn btn-wa" id="btnWa" type="button">Enviar por WhatsApp</button>
+      <button class="btn btn-dl" id="btnDl" type="button">Descargar imagen (PNG)</button>
+      <button class="btn btn-save" id="btnSave" type="button">Guardar en la nube</button>
+      <div class="status" id="status"></div>
+      <div class="note" id="note"></div>
+    </div>
+
   </div>
 
   <script src="config.js"></script>
