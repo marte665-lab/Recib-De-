@@ -374,9 +374,6 @@
     $("btnDl").addEventListener("click", downloadImage);
     $("btnSave").addEventListener("click", saveReceipt);
 
-    const ok = cfg.SUPABASE_URL && cfg.SUPABASE_URL.indexOf("TU-PROYECTO") === -1;
-    $("note").textContent = ok ? "Conectado a Supabase." : "Supabase no configurado: revisa config.js.";
-
     updateReceipt();
   }
 
