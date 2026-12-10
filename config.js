@@ -1,9 +1,7 @@
-// Configuración de Supabase.
-// 1. Ve a tu proyecto en https://supabase.com/dashboard > Project Settings > API
-// 2. Copia la "Project URL" y la clave publicable (anon). Es segura para el navegador.
-// 3. Reemplaza los valores de abajo. NUNCA pongas la "service_role" key aquí.
+// Configuración de Supabase (proyecto hector-domino-rd).
+// La clave publicable es segura para el navegador. NUNCA pongas la "service_role" key aquí.
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://TU-PROYECTO.supabase.co",
-  SUPABASE_ANON_KEY: "TU_CLAVE_PUBLICABLE",
+  SUPABASE_URL: "https://hjwbgizabxkpyvlmjnmc.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_01laPCbCEQohmxgoZ9ue8g_Hfy1LdR2",
   TABLE: "recibos"
 };

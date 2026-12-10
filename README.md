@@ -26,7 +26,7 @@ Aplicación web de una sola página para crear recibos (bauches) con tu negocio,
 
 1. Sube estos archivos al repositorio.
 2. En GitHub → **Settings → Pages** → Source: `Deploy from a branch`, rama `main`, carpeta `/ (root)`.
-3. La app quedará en `https://marte665-lab.github.io/recib-de-/`.
+3. La app quedará en `https://marte665-lab.github.io/Recib-De-/`.
 
 ## Uso
 
