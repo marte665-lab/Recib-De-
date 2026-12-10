@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a6e" />
   <meta name="author" content="Héctor Marte" />
-  <title>Compartir Recibo de Pago</title>
+  <title>Compartir Recibo Digital Héctor</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon-192.png" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -32,7 +32,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>Recibo de Pago</h1>
+    <h1>Recibo Digital Héctor</h1>
     <p class="sub">Escanea el código con la cámara de tu celular</p>
     <div id="qr"></div>
     <div class="url" id="url"></div>
@@ -51,7 +51,7 @@
         <li><b>iPhone (Safari):</b> toca el botón <b>Compartir</b> y elige <b>Agregar a pantalla de inicio</b>.</li>
       </ul>
     </div>
-    <div class="credit">Creado por Héctor Marte<small>Todos los derechos reservados</small></div>
+    <div class="credit">Recibo Digital Héctor<small>Creado por Héctor Marte</small></div>
   </div>
 
   <script>
@@ -90,7 +90,7 @@
     document.getElementById("btnShare").addEventListener("click", async () => {
       if (navigator.share) {
         try {
-          await navigator.share({ title: "Recibo de Pago", text: "Genera recibos de pago:", url: appUrl });
+          await navigator.share({ title: "Recibo Digital Héctor", text: "Genera recibos de pago:", url: appUrl });
         } catch (e) { /* cancelado */ }
       } else {
         msg.textContent = "Tu navegador no permite compartir. Usa 'Copiar enlace'.";

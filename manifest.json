@@ -1,6 +1,6 @@
 {
-  "name": "Recibo de Pago",
-  "short_name": "Recibos",
+  "name": "Recibo Digital Héctor",
+  "short_name": "Recibo Digital",
   "description": "Genera recibos de pago en efectivo o transferencia y envíalos por WhatsApp.",
   "start_url": "./index.html",
   "scope": "./",
