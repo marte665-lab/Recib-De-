@@ -99,17 +99,39 @@
   const sigCtx = sig.getContext("2d");
   let sigDrawing = false;
   let sigHasInk = false;
+  let sigErase = false;
+  let penSeen = false;
 
-  function resizeSig() {
-    const ratio = window.devicePixelRatio || 1;
+  // Ajusta el canvas a la resolución de la pantalla. Conserva la firma si ya existe.
+  function setupSigCanvas(keepInk) {
     const rect = sig.getBoundingClientRect();
-    sig.width = rect.width * ratio;
-    sig.height = rect.height * ratio;
+    if (!rect.width) return;
+    const ratio = window.devicePixelRatio || 1;
+    const saved = keepInk && sigHasInk ? sig.toDataURL("image/png") : null;
+    sig.width = Math.round(rect.width * ratio);
+    sig.height = Math.round(rect.height * ratio);
     sigCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    sigCtx.lineWidth = 2.2;
     sigCtx.lineCap = "round";
     sigCtx.lineJoin = "round";
+    applyPenStyle();
+    if (saved) {
+      const img = new Image();
+      img.onload = () => sigCtx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = saved;
+    }
+  }
+
+  function applyPenStyle() {
+    sigCtx.globalCompositeOperation = sigErase ? "destination-out" : "source-over";
     sigCtx.strokeStyle = "#1e3a6e";
+    sigCtx.lineWidth = sigErase ? 24 : 2.4;
+  }
+
+  function setMode(erase) {
+    sigErase = erase;
+    $("btnPen").classList.toggle("active", !erase);
+    $("btnEraser").classList.toggle("active", erase);
+    applyPenStyle();
   }
 
   function sigPos(e) {
@@ -118,7 +140,15 @@
   }
 
   function sigStart(e) {
+    if (e.pointerType === "pen") penSeen = true;
+    // Ignora la palma de la mano mientras se usa el S Pen.
+    if (e.pointerType === "touch" && penSeen) return;
+
+    // Cierra el teclado si estaba abierto para escribir en otro campo.
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
     sigDrawing = true;
+    applyPenStyle();
     const p = sigPos(e);
     sigCtx.beginPath();
     sigCtx.moveTo(p.x, p.y);
@@ -128,22 +158,36 @@
 
   function sigMove(e) {
     if (!sigDrawing) return;
+    // Con el S Pen el trazo se engrosa según la presión.
+    if (e.pointerType === "pen" && !sigErase) {
+      sigCtx.lineWidth = 1.2 + (e.pressure || 0.5) * 2.8;
+    }
     const p = sigPos(e);
     sigCtx.lineTo(p.x, p.y);
     sigCtx.stroke();
-    sigHasInk = true;
     e.preventDefault();
   }
 
   function sigEnd() {
     if (!sigDrawing) return;
     sigDrawing = false;
+    sigHasInk = inkExists();
     updateSignatureInReceipt();
   }
 
+  function inkExists() {
+    const d = sigCtx.getImageData(0, 0, sig.width, sig.height).data;
+    for (let i = 3; i < d.length; i += 4) {
+      if (d[i]) return true;
+    }
+    return false;
+  }
+
   function clearSig() {
-    const r = sig.getBoundingClientRect();
-    sigCtx.clearRect(0, 0, r.width, r.height);
+    sigCtx.save();
+    sigCtx.setTransform(1, 0, 0, 1, 0, 0);
+    sigCtx.clearRect(0, 0, sig.width, sig.height);
+    sigCtx.restore();
     sigHasInk = false;
     updateSignatureInReceipt();
   }
@@ -320,9 +364,11 @@
     sig.addEventListener("pointermove", sigMove);
     sig.addEventListener("pointerup", sigEnd);
     sig.addEventListener("pointercancel", sigEnd);
+    $("btnPen").addEventListener("click", () => setMode(false));
+    $("btnEraser").addEventListener("click", () => setMode(true));
     $("btnSigClear").addEventListener("click", clearSig);
-    window.addEventListener("resize", resizeSig);
-    resizeSig();
+    window.addEventListener("resize", () => setupSigCanvas(true));
+    setupSigCanvas(false);
 
     $("btnWa").addEventListener("click", sendWhatsApp);
     $("btnDl").addEventListener("click", downloadImage);

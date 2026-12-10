@@ -33,7 +33,10 @@
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .sig-head { display: flex; justify-content: space-between; align-items: center; }
     .btn-link { background: none; border: none; color: var(--navy); font-weight: 700; font-size: .8rem; cursor: pointer; }
-    .sig { width: 100%; height: 120px; border: 1px dashed #9ca3af; border-radius: 10px; touch-action: none; background: #fff; display: block; }
+    .sig-tools { display: flex; gap: 6px; align-items: center; }
+    .tool { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 4px 10px; font-size: .78rem; font-weight: 600; color: #374151; cursor: pointer; }
+    .tool.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .sig { width: 100%; height: 160px; border: 1px dashed #9ca3af; border-radius: 10px; touch-action: none; background: #fff; display: block; }
 
     /* Recibo */
     .receipt {
@@ -142,7 +145,11 @@
       <div>
         <div class="sig-head">
           <label>Firma</label>
-          <button type="button" class="btn-link" id="btnSigClear">Borrar firma</button>
+          <div class="sig-tools">
+            <button type="button" class="tool active" id="btnPen">Pluma</button>
+            <button type="button" class="tool" id="btnEraser">Borrador</button>
+            <button type="button" class="btn-link" id="btnSigClear">Borrar todo</button>
+          </div>
         </div>
         <canvas id="sig" class="sig"></canvas>
       </div>
