@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a6e" />
+  <meta name="author" content="Héctor Marte" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Recibos" />
   <link rel="manifest" href="manifest.json" />
@@ -96,6 +97,8 @@
     .status { font-size: .85rem; text-align: center; min-height: 1.2em; }
     .status.ok { color: #15803d; }
     .status.err { color: #b91c1c; }
+    .credit { text-align: center; margin-top: 8px; font-family: 'Dancing Script', cursive; font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+    .credit small { display: block; font-family: 'Montserrat', sans-serif; font-size: .7rem; font-weight: 500; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
     .note { font-size: .75rem; color: var(--muted); text-align: center; }
   </style>
 </head>
@@ -192,6 +195,9 @@
       <div class="status" id="status"></div>
       <div class="note" id="note"></div>
     </div>
+
+    <!-- FIRMA DEL AUTOR -->
+    <div class="credit">Creado por Héctor Marte<small>Todos los derechos reservados</small></div>
 
   </div>
 
