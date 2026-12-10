@@ -166,6 +166,7 @@
     $("vCliente").textContent = txt($("cliente").value, " ");
     $("vLetras").textContent = txt($("letras").value, " ");
     $("vConcepto").textContent = txt($("concepto").value, " ");
+    $("vForma").textContent = $("forma").value;
     $("vMonto").textContent = "RD$ " + money($("monto").value);
     $("vFecha").textContent = formatDate($("fecha").value);
   }
@@ -215,6 +216,7 @@
       "Recibí de: " + txt($("cliente").value, "") + "\n" +
       "La cantidad de: " + txt($("letras").value, "") + "\n" +
       "Por concepto de: " + txt($("concepto").value, "") + "\n" +
+      "Forma de pago: " + $("forma").value + "\n" +
       "Monto: RD$ " + money($("monto").value) + "\n" +
       "Fecha: " + formatDate($("fecha").value)
     );
@@ -286,7 +288,7 @@
         telefono: $("telefono").value.replace(/\D/g, ""),
         moneda: "RD$",
         total: Number(parseFloat($("monto").value).toFixed(2)),
-        articulos: [{ concepto: txt($("concepto").value, ""), cantidad_letras: txt($("letras").value, "") }],
+        articulos: [{ concepto: txt($("concepto").value, ""), cantidad_letras: txt($("letras").value, ""), forma_pago: $("forma").value }],
         nota: $("fecha").value
       });
       if (error) throw error;
@@ -303,7 +305,7 @@
     const today = new Date();
     $("fecha").value = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-    ["negocio", "numero", "cliente", "fecha", "concepto"].forEach((id) =>
+    ["negocio", "numero", "cliente", "fecha", "concepto", "forma"].forEach((id) =>
       $(id).addEventListener("input", updateReceipt)
     );
     $("fecha").addEventListener("change", updateReceipt);
