@@ -39,3 +39,11 @@ Aplicación web de una sola página para crear recibos (bauches) con tu negocio,
 ## Notas de seguridad
 
 Con la política actual, cualquiera que tenga la página puede **insertar** recibos en la base de datos, pero no puede leerlos. Si necesitas ver el historial, agrega una pantalla protegida con inicio de sesión de Supabase Auth y una política `select` solo para usuarios autenticados.
+
+## Instalar y compartir
+
+- **Compartir:** abre `compartir.html` (por ejemplo, https://marte665-lab.github.io/Recib-De-/compartir.html). Ahí aparece el código QR y el enlace para compartir.
+- **Instalar en Android:** abre el enlace en Chrome o Samsung Internet, toca el menú ⋮ y elige **Instalar aplicación**.
+- **Instalar en iPhone:** abre el enlace en Safari, toca **Compartir** y elige **Agregar a pantalla de inicio**.
+
+Archivos de instalación: `manifest.json` (nombre e íconos), `sw.js` (permite usar la app sin conexión) e `icon-192.png` / `icon-512.png`.

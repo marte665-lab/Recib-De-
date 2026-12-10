@@ -381,4 +381,11 @@
   }
 
   document.addEventListener("DOMContentLoaded", init);
+
+  // Registra el service worker para poder instalar la app.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
 })();
