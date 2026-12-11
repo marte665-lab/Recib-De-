@@ -94,6 +94,8 @@
     .btn-dl { background: var(--navy); }
     .btn-dl:hover { background: #163059; }
     .btn-save { background: transparent; color: var(--navy); border: 1px solid var(--navy); font-size: .9rem; padding: 11px; }
+    a.btn { display: block; text-align: center; text-decoration: none; }
+    .btn-share-link { background: #fff; }
     .btn:disabled { opacity: .6; cursor: not-allowed; }
     .status { font-size: .85rem; text-align: center; min-height: 1.2em; }
     .status.ok { color: #15803d; }
@@ -256,6 +258,7 @@
       <button class="btn btn-wa" id="btnWa" type="button">Enviar por WhatsApp</button>
       <button class="btn btn-dl" id="btnDl" type="button">Descargar imagen (PNG)</button>
       <button class="btn btn-save" id="btnSave" type="button">Guardar en la nube</button>
+      <a class="btn btn-save btn-share-link" href="compartir.html">Compartir app (código QR)</a>
       <div class="status" id="status"></div>
     </div>
 
